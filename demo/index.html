@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>协同工作台</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Segoe UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  background:#dfe4ea;display:flex;align-items:center;justify-content:center;
+  color:#1f2329;user-select:none;-webkit-user-select:none;overflow:hidden}
+button{font-family:inherit;border:none;background:none;cursor:pointer;color:inherit}
+.screen{display:none;width:1180px;height:760px;max-width:96vw;max-height:96vh;
+  background:#fff;border-radius:10px;overflow:hidden;
+  box-shadow:0 18px 60px rgba(0,0,0,.28);flex-direction:column}
+.screen.on{display:flex}
+
+/* ============ 标题栏 ============ */
+.titlebar{height:38px;background:#f5f6f7;border-bottom:1px solid #e5e6eb;
+  display:flex;align-items:center;padding:0 12px;gap:8px;flex:0 0 auto}
+.tl{display:flex;gap:6px}
+.tl i{width:11px;height:11px;border-radius:50%;display:block}
+.tl i:nth-child(1){background:#ff5f57}.tl i:nth-child(2){background:#febc2e}.tl i:nth-child(3){background:#28c840}
+.tb-title{flex:1;text-align:center;font-size:12px;color:#646a73}
+.tb-ico{display:flex;gap:14px;color:#646a73;font-size:13px}
+
+/* ============ 主窗口布局 ============ */
+.body{flex:1;display:flex;min-height:0}
+.sidebar{width:236px;background:#f5f6f7;border-right:1px solid #e5e6eb;
+  display:flex;flex-direction:column;flex:0 0 auto}
+.sb-search{margin:10px 12px;height:28px;background:#eef0f3;border-radius:6px;
+  display:flex;align-items:center;padding:0 9px;font-size:12px;color:#8f959e;gap:6px}
+.sb-list{flex:1;overflow:hidden;padding:4px 6px}
+.sb-item{display:flex;gap:9px;align-items:center;padding:8px 8px;border-radius:6px;margin-bottom:2px}
+.sb-item.act{background:#e8f1ff}
+.sb-av{width:32px;height:32px;border-radius:7px;flex:0 0 auto;display:flex;
+  align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600}
+.sb-meta{flex:1;min-width:0}
+.sb-name{font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.sb-name span{font-size:10px;color:#8f959e;font-weight:400}
+.sb-prev{font-size:11.5px;color:#8f959e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.badge{min-width:16px;height:16px;padding:0 4px;background:#f54a45;border-radius:8px;
+  color:#fff;font-size:10px;display:inline-flex;align-items:center;justify-content:center;font-style:normal}
+.badge.gone{background:#c9cdd4}
+.sb-foot{border-top:1px solid #e5e6eb;padding:9px 12px;font-size:11px;color:#8f959e;
+  display:flex;justify-content:space-between;align-items:center}
+.sb-foot b{color:#1f2329;font-size:14px}
+
+/* ============ 聊天区 ============ */
+.chat{flex:1;display:flex;flex-direction:column;min-width:0;background:#fff}
+.chat-hd{height:52px;border-bottom:1px solid #e5e6eb;display:flex;align-items:center;
+  padding:0 18px;gap:10px;flex:0 0 auto}
+.chat-hd h1{font-size:15px;font-weight:600}
+.chat-hd .cnt{font-size:12px;color:#8f959e;background:#f0f1f3;padding:1px 7px;border-radius:9px}
+.chat-hd .sp{flex:1}
+.chat-hd .hact{display:flex;gap:16px;color:#646a73;font-size:16px}
+
+.toolstrip{display:flex;gap:8px;padding:9px 18px;background:#fafbfc;
+  border-bottom:1px solid #eff0f2;flex:0 0 auto;align-items:center;flex-wrap:wrap}
+.toolstrip .lbl{font-size:11px;color:#8f959e;margin-right:2px}
+.tbtn{display:flex;align-items:center;gap:5px;font-size:12px;color:#4a5058;
+  background:#fff;border:1px solid #e1e4ea;border-radius:5px;padding:4px 9px;
+  transition:.15s}
+.tbtn:hover{background:#f5f6f7;border-color:#c9cdd4}
+.tbtn:active{transform:translateY(1px)}
+.tbtn.off{color:#a9aeb8;background:#fafbfc;border-color:#eff0f2;cursor:default}
+.tbtn.off:hover{background:#fafbfc;border-color:#eff0f2}
+.tbtn .cd{font-size:10px;color:#8f959e}
+.tbtn .gain{font-size:10px;color:#00a870}
+
+.msgs{flex:1;overflow-y:auto;padding:16px 18px 6px;background:#fff}
+.msgs::-webkit-scrollbar{width:7px}
+.msgs::-webkit-scrollbar-thumb{background:#d5d8dd;border-radius:4px}
+.daysep{text-align:center;font-size:11px;color:#8f959e;margin:6px 0 14px}
+.mrow{display:flex;gap:9px;margin-bottom:15px;align-items:flex-start}
+.mrow.me{flex-direction:row-reverse}
+.mav{width:32px;height:32px;border-radius:7px;flex:0 0 auto;display:flex;
+  align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600}
+.mcol{max-width:64%;min-width:0}
+.mname{font-size:11px;color:#8f959e;margin-bottom:4px}
+.mrow.me .mname{text-align:right}
+.bub{background:#f2f3f5;border-radius:4px 8px 8px 8px;padding:8px 11px;
+  font-size:13.5px;line-height:1.62;word-break:break-word}
+.mrow.me .bub{background:#dcebff;border-radius:8px 4px 8px 8px}
+.bub.sys{background:#fff7e8;border:1px solid #ffe4b5}
+
+/* 单据卡片（唯一主入口） */
+.card{border:1px solid #e5e6eb;border-radius:8px;background:#fff;overflow:hidden;
+  width:400px;max-width:100%;transition:.15s}
+.card:hover{border-color:#3370ff;box-shadow:0 4px 14px rgba(51,112,255,.14)}
+.card-hd{background:#f7f8fa;padding:9px 12px;display:flex;justify-content:space-between;
+  align-items:center;border-bottom:1px solid #eff0f2}
+.card-hd b{font-size:13px}
+.card-hd em{font-style:normal;font-size:11px;color:#8f959e}
+.card-bd{padding:11px 12px;display:flex;gap:14px;align-items:center}
+.card-num{font-size:26px;font-weight:700;color:#f54a45;line-height:1}
+.card-num small{font-size:11px;color:#8f959e;font-weight:400;margin-left:3px}
+.card-txt{font-size:12px;color:#646a73;line-height:1.7}
+.card-ft{padding:8px 12px;background:#f7f8fa;border-top:1px solid #eff0f2;
+  font-size:12px;color:#3370ff;display:flex;justify-content:space-between;align-items:center}
+.card-ft .arrow{transition:.2s}
+.card:hover .card-ft .arrow{transform:translateX(4px)}
+.card.done{opacity:.55;pointer-events:none}
+.card.done .card-ft{color:#8f959e}
+
+/* 假输入框（纯视觉，不可交互） */
+.inputbar{padding:10px 18px 14px;border-top:1px solid #e5e6eb;flex:0 0 auto;background:#fff}
+.fakeinput{height:36px;background:#f2f3f5;border-radius:7px;display:flex;align-items:center;
+  padding:0 12px;font-size:13px;color:#a9aeb8;pointer-events:none}
+.input-tools{display:flex;gap:15px;margin-top:9px;color:#8f959e;font-size:17px}
+
+/* ============ 查验系统 ============ */
+.v-hd{height:52px;background:#1e4fa8;color:#fff;display:flex;align-items:center;
+  padding:0 20px;gap:12px;flex:0 0 auto}
+.v-hd .logo{width:26px;height:26px;border-radius:5px;background:#fff;color:#1e4fa8;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.v-hd h1{font-size:15px;font-weight:600}
+.v-hd .sub{font-size:11.5px;opacity:.75}
+.v-hd .sp{flex:1}
+.v-hd .quota{background:rgba(255,255,255,.16);padding:5px 12px;border-radius:5px;font-size:13px}
+.v-hd .quota b{font-size:16px}
+.v-body{flex:1;display:flex;min-height:0;background:#eef1f6}
+.v-left{width:340px;padding:18px;flex:0 0 auto;overflow-y:auto}
+.v-right{flex:1;padding:18px 26px;display:flex;flex-direction:column;min-width:0}
+
+.sec-t{font-size:12px;color:#646a73;margin-bottom:9px;display:flex;
+  justify-content:space-between;align-items:center}
+.sec-t span{color:#8f959e}
+
+.inv{background:#fff;border:1px solid #e1e4ea;border-radius:8px;padding:14px;margin-bottom:12px;
+  cursor:pointer;transition:.15s}
+.inv:hover{border-color:#3370ff;box-shadow:0 4px 14px rgba(51,112,255,.12)}
+.inv.sel{border-color:#3370ff;background:#f6faff;box-shadow:0 0 0 2px rgba(51,112,255,.16)}
+.inv.locked{opacity:.5;cursor:default;box-shadow:none;border-color:#e1e4ea}
+.inv.locked:hover{border-color:#e1e4ea}
+.inv-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.inv-top b{font-size:14px}
+.inv-top .amt{font-size:17px;font-weight:700;color:#f54a45}
+.inv-meta{font-size:11.5px;color:#8f959e;line-height:1.85}
+.inv-meta i{font-style:normal;color:#646a73}
+.inv-tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:3px;margin-left:6px}
+.tg0{background:#e8f7f0;color:#00a870}.tg1{background:#fff3e6;color:#d97706}.tg2{background:#fdeaea;color:#f54a45}
+.inv-lock{font-size:11px;color:#f54a45;margin-top:6px}
+
+.vmain{background:#fff;border:1px solid #e1e4ea;border-radius:8px;padding:20px 24px;flex:1;
+  display:flex;flex-direction:column;min-height:0}
+.vmain h2{font-size:15px;margin-bottom:4px}
+.vmain .hint{font-size:12px;color:#8f959e;margin-bottom:18px}
+.scan{margin:2px 0 14px}
+.scan-bar{height:8px;background:#eef0f3;border-radius:4px;overflow:hidden}
+.scan-bar i{display:block;height:100%;width:0;background:#3370ff;transition:width .1s linear}
+.scan-txt{font-size:11.5px;color:#8f959e;margin-top:6px}
+table.cmp{width:100%;border-collapse:collapse;font-size:13.5px}
+table.cmp th,table.cmp td{border:1px solid #e5e6eb;padding:10px 12px;text-align:center;
+  font-variant-numeric:tabular-nums}
+table.cmp th{background:#f7f8fa;color:#646a73;font-weight:600;font-size:12px}
+table.cmp td.l,table.cmp th.l{text-align:left}
+table.cmp tbody td{opacity:.35;transition:opacity .22s,background .22s;background:#fff}
+table.cmp tbody tr.lit td{opacity:1}
+table.cmp tbody tr.bad td{background:#fdeeee}
+table.cmp .v1{color:#1f2329;font-weight:600}
+table.cmp .v2{color:#646a73}
+table.cmp b.yes{color:#00a870}
+table.cmp b.no{color:#f54a45}
+.resrow{display:flex;gap:20px;align-items:center;justify-content:center}
+.stamp{width:96px;height:96px;flex:0 0 auto;border:3px solid rgba(245,74,69,.8);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:rgba(245,74,69,.92);font-size:16px;font-weight:800;letter-spacing:3px;
+  transform:rotate(-13deg) scale(2.6);opacity:0;pointer-events:none;
+  box-shadow:inset 0 0 0 4px rgba(245,74,69,.22);align-self:center}
+.stamp.on{animation:stampIn .36s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes stampIn{to{transform:rotate(-13deg) scale(1);opacity:1}}
+
+.vres{text-align:center;min-height:56px;margin-top:14px;display:flex;
+  flex-direction:column;justify-content:center;gap:6px}
+.vres .big{font-size:19px;font-weight:700}
+.vres .big.ok{color:#00a870}.vres .big.no{color:#f54a45}
+.vres .sm{font-size:12.5px;color:#646a73;line-height:1.7}
+.vact{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.btn{padding:9px 26px;border-radius:6px;font-size:14px;font-weight:600;transition:.15s}
+.btn.pri{background:#3370ff;color:#fff}
+.btn.pri:hover{background:#2860e1}
+.btn.pri:disabled{background:#a8c1ff;cursor:default}
+.btn.gho{background:#f2f3f5;color:#646a73}
+.btn.gho:hover{background:#e8eaed}
+.btn.warn{background:#f54a45;color:#fff}
+.btn.warn:hover{background:#e03e3a}
+.btn:active{transform:translateY(1px)}
+.v-foot{display:flex;gap:14px;align-items:center;font-size:11.5px;color:#8f959e;margin-top:auto;
+  padding-top:14px;border-top:1px solid #eff0f2;flex-wrap:wrap}
+.stat{display:flex;gap:5px;align-items:baseline}
+.stat b{font-size:16px;color:#1f2329;font-variant-numeric:tabular-nums}
+.stat i{font-style:normal;color:#00a870;font-size:14px}
+.stat.bad b{color:#f54a45}
+
+/* ============ 老板键 ============ */
+#boss{background:#fff}
+.xl-bar{height:30px;background:#f3f4f6;border-bottom:1px solid #e1e4ea;display:flex;
+  align-items:center;padding:0 8px;gap:6px;font-size:12px;color:#4a5058;flex:0 0 auto}
+.xl-bar .nm{background:#217346;color:#fff;padding:2px 9px;border-radius:3px;font-weight:600;font-size:11px}
+.xl-bar .fb{background:#fff;border:1px solid #d5d8dd;border-radius:3px;padding:1px 7px;color:#6b7078}
+.xl-fx{height:26px;background:#fff;border-bottom:1px solid #e1e4ea;display:flex;align-items:center;
+  padding:0 8px;gap:10px;font-size:12px;flex:0 0 auto}
+.xl-fx .cell{color:#333;font-weight:600}
+.xl-grid{flex:1;overflow:auto;background:#fff}
+table.xl{border-collapse:collapse;font-size:12.5px;width:100%}
+table.xl th,table.xl td{border:1px solid #d9dce1;padding:5px 9px;text-align:right;
+  font-variant-numeric:tabular-nums;color:#333}
+table.xl th{background:#f5f6f7;font-weight:600;text-align:center;color:#555;position:sticky;top:0}
+table.xl td.l,table.xl th.l{text-align:left}
+table.xl tr:nth-child(even) td{background:#fafbfc}
+table.xl .tot td{background:#eef5ef;font-weight:700}
+.xl-tab{display:flex;gap:2px;padding:5px 8px 0;background:#f3f4f6;flex:0 0 auto;border-top:1px solid #e1e4ea}
+.xl-tab span{background:#fff;border:1px solid #d5d8dd;border-bottom:none;border-radius:4px 4px 0 0;
+  padding:4px 16px;font-size:11.5px;color:#555}
+.xl-tab span.on{background:#217346;color:#fff;border-color:#217346}
+.xl-tip{position:fixed;right:14px;bottom:10px;font-size:10.5px;color:#a9aeb8}
+
+/* toast */
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%) translateY(-14px);
+  background:rgba(31,35,41,.94);color:#fff;font-size:13px;padding:9px 17px;border-radius:6px;
+  opacity:0;pointer-events:none;transition:.22s;z-index:99;max-width:70%;text-align:center;line-height:1.6}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- ==================== 主窗口：协同工作台 ==================== -->
+<div class="screen on" id="main">
+  <div class="titlebar">
+    <div class="tl"><i></i><i></i><i></i></div>
+    <div class="tb-title">协同工作台</div>
+    <div class="tb-ico"><span>—</span><span>▢</span><span>✕</span></div>
+  </div>
+  <div class="body">
+    <aside class="sidebar">
+      <div class="sb-search">⌕ 搜索会话、文档、应用</div>
+      <div class="sb-list">
+        <div class="sb-item act">
+          <div class="sb-av" style="background:#3370ff">报</div>
+          <div class="sb-meta">
+            <div class="sb-name">报销对接群 <span>09:41</span></div>
+            <div class="sb-prev">王倩(财务)：单子已下发，尽快查验</div>
+          </div>
+        </div>
+        <div class="sb-item">
+          <div class="sb-av" style="background:#00a870">行</div>
+          <div class="sb-meta">
+            <div class="sb-name">行政后勤 <span id="d1t">昨天</span></div>
+            <div class="sb-prev">李昊：打印室墨盒没了，谁报一下</div>
+          </div>
+          <i class="badge" id="d1">3</i>
+        </div>
+        <div class="sb-item">
+          <div class="sb-av" style="background:#7f3bf5">项</div>
+          <div class="sb-meta">
+            <div class="sb-name">项目-三季度复盘 <span>周一</span></div>
+            <div class="sb-prev">赵敏：@所有人 材料明早要</div>
+          </div>
+          <i class="badge" id="d2">5</i>
+        </div>
+        <div class="sb-item">
+          <div class="sb-av" style="background:#ff8800">通</div>
+          <div class="sb-meta">
+            <div class="sb-name">全员通知 <span>周一</span></div>
+            <div class="sb-prev">IT服务台：VPN证书本周更新</div>
+          </div>
+          <i class="badge" id="d3">1</i>
+        </div>
+        <div class="sb-item">
+          <div class="sb-av" style="background:#8f959e">陈</div>
+          <div class="sb-meta">
+            <div class="sb-name">陈总 <span>上周</span></div>
+            <div class="sb-prev">：这个方案再改一版</div>
+          </div>
+        </div>
+      </div>
+      <div class="sb-foot"><span>今日个人额度</span><b id="sbQuota">0</b></div>
+    </aside>
+
+    <main class="chat">
+      <div class="chat-hd">
+        <h1>报销对接群</h1><span class="cnt">5</span>
+        <div class="sp"></div>
+        <div class="hact"><span>🔍</span><span>📄</span><span>⋯</span></div>
+      </div>
+
+      <div class="toolstrip">
+        <span class="lbl">会话操作</span>
+        <button class="tbtn" id="aRead">✓ 标记已读 <span class="cd"></span></button>
+        <button class="tbtn" id="aReply">↩ 回复收到 <span class="cd"></span></button>
+        <button class="tbtn" id="aFile">📎 整理附件 <span class="cd"></span></button>
+        <button class="tbtn" id="aBeg">❓ 求助同事 <span class="cd"></span></button>
+        <button class="tbtn" id="aPunch">🕐 上班打卡 <span class="cd"></span></button>
+      </div>
+
+      <div class="msgs" id="msgs">
+        <div class="daysep">12月10日 星期四</div>
+        <div class="mrow">
+          <div class="mav" style="background:#3370ff">王</div>
+          <div class="mcol"><div class="mname">王倩(财务)</div>
+            <div class="bub">12月第一批报销单已下发到本群，请各位于本周内完成查验并提交，逾期的顺延到下月。</div></div>
+        </div>
+        <div class="mrow">
+          <div class="mav" style="background:#3370ff">王</div>
+          <div class="mcol"><div class="mname">王倩(财务)</div>
+            <div class="bub" style="padding:0;background:none">
+              <div class="card" id="entryCard">
+                <div class="card-hd"><b>待查验单据</b><em id="cardDate">12月第一批</em></div>
+                <div class="card-bd">
+                  <div class="card-num" id="cardNum">0<small>张</small></div>
+                  <div class="card-txt" id="cardTxt">金额越大审核越严，建议先处理小额单据。<br>查验通过即报销到账。</div>
+                </div>
+                <div class="card-ft"><span>点击进入查验系统</span><span class="arrow">→</span></div>
+              </div>
+            </div></div>
+        </div>
+        <div class="mrow">
+          <div class="mav" style="background:#00a870">李</div>
+          <div class="mcol"><div class="mname">李昊(行政)</div>
+            <div class="bub">打印室的墨盒又没了，谁顺手报一下采购单，我这边排期排不进去。</div></div>
+        </div>
+        <div class="mrow me">
+          <div class="mav" style="background:#5b5fc7">我</div>
+          <div class="mcol"><div class="mname">我</div>
+            <div class="bub">收到，我看下单子。</div></div>
+        </div>
+        <div class="mrow">
+          <div class="mav" style="background:#1f2329">陈</div>
+          <div class="mcol"><div class="mname">陈总</div>
+            <div class="bub">这周报销进度怎么样了？别都攒到月底。</div></div>
+        </div>
+        <div class="mrow">
+          <div class="mav" style="background:#3370ff">王</div>
+          <div class="mcol"><div class="mname">王倩(财务)</div>
+            <div class="bub">金额大的单据核验位多，查得慢是正常的，先挑金额小的过。</div></div>
+        </div>
+        <div class="mrow">
+          <div class="mav" style="background:#7f3bf5">赵</div>
+          <div class="mcol"><div class="mname">赵敏(采购)</div>
+            <div class="bub">@所有人 供应商在催款，手上单子多的先匀两张出来。</div></div>
+        </div>
+      </div>
+
+      <div class="inputbar">
+        <div class="fakeinput">发送消息…</div>
+        <div class="input-tools"><span>😊</span><span>📎</span><span>@</span><span>⌨</span><span>📌</span></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ==================== 查验系统 ==================== -->
+<div class="screen" id="verify">
+  <div class="v-hd">
+    <div class="logo">税</div>
+    <div><h1>电子发票查验平台</h1><div class="sub">武汉恒信科技有限公司 · 财务共享中心</div></div>
+    <div class="sp"></div>
+    <div class="quota">个人额度 <b id="vQuota">0</b></div>
+    <button class="btn gho" id="vBack" style="padding:6px 14px;font-size:12.5px">← 返回会话</button>
+  </div>
+
+  <div class="v-body">
+    <div class="v-left">
+      <div class="sec-t">待处理单据 <span id="vLeft">0 / 0</span></div>
+      <div id="invList"></div>
+      <div class="sec-t" style="margin-top:16px">规则</div>
+      <div style="font-size:11.5px;color:#8f959e;line-height:1.9;background:#fff;
+        border:1px solid #e1e4ea;border-radius:8px;padding:11px 13px">
+        · 三处核验字段全部一致 → 通过，按比例计入个人额度<br>
+        · 任一位不一致 → 退回开票方，仅计辛苦费<br>
+        · 单据金额越高，核验越难通过<br>
+        · 单据每日 09:00 下发一批，当天清空有全勤绩效
+      </div>
+    </div>
+
+    <div class="v-right">
+      <div class="vmain">
+        <h2 id="vTitle">请选择左侧单据</h2>
+        <div class="hint" id="vHint">查验过程请勿离开，比对开始后不可撤销。</div>
+
+        <div class="scan">
+          <div class="scan-bar"><i id="scanFill"></i></div>
+          <div class="scan-txt" id="scanTxt">待提交 · 单据已就绪</div>
+        </div>
+
+        <table class="cmp">
+          <thead><tr><th class="l">核验字段</th><th>单据填报</th><th>查验平台返回</th><th>比对结果</th></tr></thead>
+          <tbody>
+            <tr id="r0"><td class="l">发票代码尾位</td><td class="v1">–</td><td class="v2">–</td><td class="rs"></td></tr>
+            <tr id="r1"><td class="l">发票号码尾位</td><td class="v1">–</td><td class="v2">–</td><td class="rs"></td></tr>
+            <tr id="r2"><td class="l">金额尾数</td><td class="v1">–</td><td class="v2">–</td><td class="rs"></td></tr>
+          </tbody>
+        </table>
+
+        <div class="vres" id="vres"></div>
+
+        <div class="vact" id="vact"></div>
+
+        <div class="v-foot">
+          <div class="stat"><span>累计处理</span><b id="stDone">0</b></div>
+          <div class="stat"><span>连续通过</span><b id="stCombo">0</b></div>
+          <div class="stat"><span>全勤天数</span><b id="stStreak">0</b></div>
+          <div class="stat bad"><span>本月退单</span><b id="stFail">0</b></div>
+          <div class="stat"><span>今日额度</span><b id="stQuota">0</b><i id="stGain"></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 老板键页面 ==================== -->
+<div class="screen" id="boss">
+  <div class="xl-bar">
+    <span class="nm">Q4费用汇总.xlsx</span>
+    <span class="fb">文件</span><span class="fb">开始</span><span class="fb">插入</span>
+    <span class="fb">公式</span><span class="fb">数据</span><span class="fb">审阅</span><span class="fb">视图</span>
+    <span style="flex:1"></span><span class="fb">登录：chen@hengxin.com</span>
+  </div>
+  <div class="xl-fx"><span class="fb">fx</span><span class="cell" id="fxCell">F13</span>
+    <span style="color:#666">=SUM(F2:F12)</span></div>
+  <div class="xl-grid">
+    <table class="xl">
+      <thead><tr><th style="width:34px"></th><th class="l">A 部门</th><th>B 预算(元)</th><th>C 已用</th>
+        <th>D 报销中</th><th>E 待审</th><th>F 合计</th><th>G 执行率</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td class="l">研发中心</td><td>480,000</td><td>312,400</td><td>46,200</td><td>18,900</td><td>377,500</td><td>78.6%</td></tr>
+        <tr><td>2</td><td class="l">市场部</td><td>320,000</td><td>268,700</td><td>52,400</td><td>31,200</td><td>352,300</td><td>110.1%</td></tr>
+        <tr><td>3</td><td class="l">销售一部</td><td>260,000</td><td>184,300</td><td>22,800</td><td>9,600</td><td>216,700</td><td>83.3%</td></tr>
+        <tr><td>4</td><td class="l">销售二部</td><td>240,000</td><td>156,900</td><td>19,400</td><td>12,100</td><td>188,400</td><td>78.5%</td></tr>
+        <tr><td>5</td><td class="l">供应链</td><td>180,000</td><td>132,600</td><td>14,700</td><td>7,300</td><td>154,600</td><td>85.9%</td></tr>
+        <tr><td>6</td><td class="l">人力资源</td><td>120,000</td><td>88,400</td><td>6,200</td><td>3,800</td><td>98,400</td><td>82.0%</td></tr>
+        <tr><td>7</td><td class="l">行政后勤</td><td>96,000</td><td>71,200</td><td>8,900</td><td>4,400</td><td>84,500</td><td>88.0%</td></tr>
+        <tr><td>8</td><td class="l">财务部</td><td>84,000</td><td>52,300</td><td>3,100</td><td>2,600</td><td>58,000</td><td>69.0%</td></tr>
+        <tr><td>9</td><td class="l">法务部</td><td>60,000</td><td>38,700</td><td>2,400</td><td>1,500</td><td>42,600</td><td>71.0%</td></tr>
+        <tr><td>10</td><td class="l">总裁办</td><td>150,000</td><td>118,500</td><td>11,600</td><td>6,900</td><td>137,000</td><td>91.3%</td></tr>
+        <tr><td>11</td><td class="l">信息中心</td><td>132,000</td><td>94,800</td><td>9,300</td><td>5,100</td><td>109,200</td><td>82.7%</td></tr>
+        <tr class="tot"><td>12</td><td class="l">合计</td><td>2,122,000</td><td>1,518,800</td><td>197,000</td><td>103,400</td><td>1,819,200</td><td>85.7%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="xl-tab"><span class="on">费用汇总</span><span>部门明细</span><span>报销进度</span><span>预算对比</span></div>
+  <div class="xl-tip">F1 或双击返回</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================================================================
+   协同工作台 · 发票查验
+   外壳层(静态布景) + 玩法层(三核验位) + 成长层(localStorage) + 文案库(预写)
+   全离线，无任何网络请求 / 无 LLM API
+   ================================================================ */
+
+var KEY = "office_desk_v1";
+var DEF = { day:"", quota:0, done:0, combo:0, maxCombo:0, fail:0, streak:0,
+            lastPlay:"", pool:[], punch:"", cd:{}, badges:{d1:3,d2:5,d3:1}, read:false };
+
+function load(){ try{ var j=JSON.parse(localStorage.getItem(KEY));
+  return j ? Object.assign({},DEF,j) : Object.assign({},DEF); }
+  catch(e){ return Object.assign({},DEF); } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+var S = load();
+
+/* ---------------- 文案库（全部预写，无动态生成） ---------------- */
+var TXT = {
+  pass: [
+    "核验一致，已提交报销流程，预计 3 个工作日到账。",
+    "三处核验位全部匹配，单据通过，额度已计入。",
+    "查验通过，财务已受理，请保持附件清晰。",
+    "比对无误，本单进入付款排期。",
+    "系统核验一致，本单归档完成。"
+  ],
+  passBoss: [
+    ["王倩(财务)","#3370ff","效率可以啊，上午就清了这批。"],
+    ["王倩(财务)","#3370ff","这批金额不大，先过，月底的大单再细查。"],
+    ["系统通知","#8f959e","你的报销单已进入付款队列。"],
+    ["王倩(财务)","#3370ff","附件拍得挺清楚，省了我返工。"]
+  ],
+  fail: [
+    "核验位不一致，已退回开票方，修改后重新提交。",
+    "金额尾数与系统记录不符，本单退回。",
+    "发票号码校验失败，疑似重复报销，请核对后重传。",
+    "开票信息有误，已打回，附言：抬头写错了一个字。"
+  ],
+  failMsg: [
+    ["王倩(财务)","#3370ff","这单我退了啊，抬头写错了，改完再传。"],
+    ["赵敏(采购)","#7f3bf5","供应商那边说这张开重了，你重开一张。"],
+    ["王倩(财务)","#3370ff","金额尾数对不上，是不是截图截了一半？"],
+    ["系统通知","#8f959e","单据已退回，原因：开票信息与系统记录不符。"]
+  ],
+  begOk: [
+    ["李昊(行政)","#00a870","转你了，拿去。"],
+    ["赵敏(采购)","#7f3bf5","先给你垫上，回头再说。"],
+    ["王倩(财务)","#3370ff","这条我帮你报了，下不为例。"],
+    ["同事A","#8f959e","[红包] 给你凑个整。"],
+    ["李昊(行政)","#00a870","谁让你是我带的呢。"]
+  ],
+  begNo: [
+    ["王倩(财务)","#3370ff","已读不回。"],
+    ["赵敏(采购)","#7f3bf5","我也没有了，刚交完房租。"],
+    ["陈总","#1f2329","这种事别在群里问。"],
+    ["同事A","#8f959e","……（对方正在输入…然后没有然后）"],
+    ["李昊(行政)","#00a870","我也在等报销呢，兄弟。"]
+  ],
+  reply: ["收到。","好的好的。","收到，马上处理。","辛苦了！","OK，我这边同步一下。","收到，我先看下单子。"],
+  file: ["已归档 3 个附件到「12月报销」文件夹。","散落的截图整理完毕，按单号重命名完成。","把桌面的 PDF 都收进项目目录了。"],
+  read: ["已清除全部未读。","会话已标记为已读。"],
+  punch: ["打卡成功，工作时长开始累计。","已打卡，今天也是全勤的一天。"]
+};
+
+/* ---------------- 工具 ---------------- */
+function ri(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function fmt(n){ return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+function pad(n,w){ n=String(n); while(n.length<w) n="0"+n; return n; }
+function $(id){ return document.getElementById(id); }
+
+var toastT;
+function toast(msg){
+  var t=$("toast"); t.innerHTML=msg; t.classList.add("on");
+  clearTimeout(toastT); toastT=setTimeout(function(){ t.classList.remove("on"); }, 2400);
+}
+
+function ymd(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1,2)+"-"+pad(d.getDate(),2); }
+function yesterday(){ var d=new Date(); d.setDate(d.getDate()-1); return ymd(d); }
+
+/* ---------------- 单据生成 ---------------- */
+var TYPES = [
+  { t:"市内交通",  tier:0, lo:80,    hi:420,   src:"网约车行程单" },
+  { t:"办公用品",  tier:0, lo:200,   hi:900,   src:"京东企业购" },
+  { t:"差旅费",    tier:0, lo:500,   hi:1600,  src:"高铁票 / 酒店专票" },
+  { t:"采购货款",  tier:1, lo:2000,  hi:6000,  src:"供应商结算单" },
+  { t:"市场推广费",tier:1, lo:3000,  hi:8500,  src:"渠道方发票" },
+  { t:"设备采购",  tier:2, lo:8000,  hi:20000, src:"固定资产入库单" },
+  { t:"云服务费",  tier:2, lo:6000,  hi:18000, src:"阿里云 / 腾讯云月账单" }
+];
+var RATE  = [0.90, 0.76, 0.58];      // 三档通过率
+var PAYOUT= [0.020, 0.020, 0.025];   // 通过后按金额比例计额度
+var TIER2_UNLOCK = 15;               // 高额单据解锁门槛（累计处理）
+var TIER_LABEL = ["常规","重点","高额"];
+
+function makeInvoice(){
+  var avail = TYPES.filter(function(x){ return x.tier<2 || S.done>=TIER2_UNLOCK; });
+  var T = pick(avail);
+  var amt = Math.round(ri(T.lo, T.hi)/10)*10;
+  var by = pick(["王倩(财务)","李昊(行政)","赵敏(采购)","孙浩(市场)","周婷(人力)"]);
+  return {
+    id: "F"+ri(1000,9999),
+    t: T.t, tier: T.tier, amt: amt, src: T.src, by: by,
+    code: ri(10000000,99999999),
+    no:   ri(1000000, 9999999),
+    d: [ri(0,9), ri(0,9), ri(0,9)],
+    done: false, ok: false
+  };
+}
+
+function refreshPool(){
+  var t = ymd(new Date());
+  if (S.day === t && S.pool && S.pool.length) return;
+  S.day = t;
+  S.pool = [];
+  var n = ri(4,5);
+  for (var i=0;i<n;i++) S.pool.push(makeInvoice());
+  if (S.lastPlay !== t){
+    if (S.lastPlay === yesterday()) S.streak = (S.streak||0)+1;
+    else S.streak = 1;
+  }
+  save();
+}
+
+/* ---------------- 渲染：左侧列表 / 入口卡片 ---------------- */
+function renderChrome(){
+  $("sbQuota").textContent = fmt(S.quota);
+  $("vQuota").textContent  = fmt(S.quota);
+
+  var left = S.pool.filter(function(x){ return !x.done; }).length;
+  $("cardNum").innerHTML = left + '<small>张</small>';
+  $("cardTxt").innerHTML = left>0
+    ? '金额越大审核越严，建议先处理小额单据。<br>查验通过即报销到账。'
+    : '本批单据已全部处理完毕。<br>新的一批将于明早 09:00 下发。';
+  $("entryCard").classList.toggle("done", left===0);
+  $("cardDate").textContent = S.day ? (S.day.slice(5).replace("-","月")+"日下发") : "12月第一批";
+
+  ["d1","d2","d3"].forEach(function(k){
+    var n = (S.read?0:(S.badges[k]||0));
+    var el=$(k); el.textContent=n; el.classList.toggle("gone", n===0);
+  });
+
+  $("stDone").textContent   = S.done;
+  $("stCombo").textContent  = S.combo;
+  $("stStreak").textContent = S.streak;
+  $("stFail").textContent   = S.fail;
+
+  renderInvList();
+}
+
+function renderInvList(){
+  var box = $("invList"); box.innerHTML="";
+  var doneN=0;
+  S.pool.forEach(function(iv){
+    if(iv.done) doneN++;
+    var locked = (iv.tier===2 && S.done<TIER2_UNLOCK);
+    var d=document.createElement("div");
+    d.className = "inv" + (cur&&cur===iv?" sel":"") + (locked?" locked":"");
+    d.innerHTML =
+      '<div class="inv-top"><b>'+iv.t+' <span class="inv-tag tg'+iv.tier+'">'+TIER_LABEL[iv.tier]+'</span></b>'+
+      '<span class="amt">¥'+fmt(iv.amt)+'</span></div>'+
+      '<div class="inv-meta">开票方 <i>'+iv.src+'</i><br>'+
+      '单号 <i>'+iv.id+' · '+iv.by+'</i><br>'+
+      '发票尾位 <i>'+iv.d.join(" / ")+'</i></div>'+
+      (locked?'<div class="inv-lock">🔒 累计处理 '+TIER2_UNLOCK+' 单后开放高额单据</div>':'')+
+      (iv.done?'<div class="inv-lock" style="color:#8f959e">'+(iv.ok?"✓ 已通过并提交":"↻ 已退回开票方")+'</div>':'');
+    if(!iv.done && !locked) d.onclick=function(){ selectInvoice(iv); };
+    box.appendChild(d);
+  });
+  $("vLeft").textContent = doneN+" / "+S.pool.length;
+}
+
+/* ---------------- 机械动作（工作换取额度） ---------------- */
+var CD = { read:15, reply:20, file:30, beg:60, punch:0 };
+var lastCdTick = 0;
+
+function cooldownLeft(id){
+  var t = S.cd[id]||0, now = Date.now();
+  return t>now ? Math.ceil((t-now)/1000) : 0;
+}
+function setCd(id){ if(CD[id]) S.cd[id]=Date.now()+CD[id]*1000; }
+
+function tickCd(){
+  var now=Date.now();
+  ["read","reply","file","beg","punch"].forEach(function(id){
+    var btn = $("a"+id.charAt(0).toUpperCase()+id.slice(1));
+    if(!btn) return;
+    var cd = cooldownLeft(id);
+    var span = btn.querySelector(".cd");
+    if(id==="punch" && S.punch===ymd(new Date())){
+      span.textContent="已打卡"; btn.classList.add("off");
+    } else if(cd>0){
+      span.textContent=cd+"s"; btn.classList.add("off");
+    } else {
+      span.textContent=""; btn.classList.remove("off");
+    }
+  });
+}
+
+function gain(n, silent){
+  S.quota += n;
+  if(!silent){
+    var g=$("stGain"); if(g){ g.textContent="+"+n; g.style.opacity=1;
+      setTimeout(function(){ g.style.opacity=0; },1400); }
+  }
+  save(); renderChrome();
+}
+
+function doAction(id){
+  if(cooldownLeft(id)>0){ toast("操作太频繁，稍等一下"); return; }
+  if(id==="punch" && S.punch===ymd(new Date())){ toast("今天已经打过卡了"); return; }
+
+  if(id==="read"){
+    var n=(S.badges.d1||0)+(S.badges.d2||0)+(S.badges.d3||0);
+    S.read=true; setCd(id); gain(1,true);
+    toast(pick(TXT.read)+" <b>+"+1+"</b>"+(n?"（清掉 "+n+" 条未读）":""));
+  }
+  else if(id==="reply"){
+    setCd(id); gain(2,true);
+    pushMe(pick(TXT.reply));
+    toast("职场万能回复 <b>+2</b>");
+  }
+  else if(id==="file"){
+    setCd(id); gain(4,true);
+    pushSys(pick(TXT.file));
+    toast("附件已归档 <b>+4</b>");
+  }
+  else if(id==="beg"){
+    setCd(id);
+    if(Math.random()<0.55){
+      var v=ri(8,26); gain(v,true);
+      var w1=pick(TXT.begOk);
+      pushOtherNamed(w1, w1[2]+" <b>+"+v+"</b>");
+      toast("乞讨成功 <b>+"+v+"</b>");
+    } else {
+      var w2=pick(TXT.begNo);
+      pushOtherNamed(w2, w2[2]);
+      toast("乞讨失败 —— 对方已读不回");
+    }
+  }
+  else if(id==="punch"){
+    S.punch=ymd(new Date()); setCd(id); gain(10,true);
+    pushSys(pick(TXT.punch));
+    toast("打卡成功 <b>+10</b>");
+  }
+  save(); renderChrome(); tickCd();
+}
+
+/* ---------------- 消息流追加 ---------------- */
+function el(tag, cls, html){ var e=document.createElement(tag);
+  if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
+
+function scrollMsgs(){ var m=$("msgs"); m.scrollTop=m.scrollHeight; }
+
+function pushMe(text){
+  var r=el("div","mrow me");
+  r.innerHTML='<div class="mav" style="background:#5b5fc7">我</div>'+
+    '<div class="mcol"><div class="mname">我</div><div class="bub">'+text+'</div></div>';
+  $("msgs").appendChild(r); scrollMsgs();
+}
+function pushSys(text){
+  var r=el("div","mrow");
+  r.innerHTML='<div class="mav" style="background:#8f959e">系</div>'+
+    '<div class="mcol"><div class="mname">系统通知</div><div class="bub sys">'+text+'</div></div>';
+  $("msgs").appendChild(r); scrollMsgs();
+}
+function pushOtherNamed(who, text){
+  var r=el("div","mrow");
+  r.innerHTML='<div class="mav" style="background:'+who[1]+'">'+who[0].charAt(0)+'</div>'+
+    '<div class="mcol"><div class="mname">'+who[0]+'</div><div class="bub">'+text+'</div></div>';
+  $("msgs").appendChild(r); scrollMsgs();
+}
+function pushOther(name,color,text){
+  pushOtherNamed([name,color],text);
+}
+
+/* ---------------- 查验玩法 ---------------- */
+var cur = null, spinning = false;
+
+function fillRows(iv, sysv, mode){
+  for(var r=0;r<3;r++){
+    var tr = $("r"+r);
+    tr.className = "";
+    tr.querySelector(".v1").textContent = iv ? iv.d[r] : "–";
+    tr.querySelector(".v2").textContent = mode==="idle" ? "–" : (sysv? sysv[r] : "…");
+    tr.querySelector(".rs").innerHTML = "";
+  }
+}
+
+function selectInvoice(iv){
+  if(spinning) return;
+  cur = iv;
+  $("vTitle").textContent = iv.t + " · ¥" + fmt(iv.amt);
+  $("vHint").textContent  = "开票方 " + iv.src + "　|　经办 " + iv.by +
+    "　|　" + TIER_LABEL[iv.tier] + "单据（通过率 " + Math.round(RATE[iv.tier]*100) + "%，奖励比例 " +
+    (PAYOUT[iv.tier]*100).toFixed(1) + "%）";
+  fillRows(iv, null, "idle");
+  $("scanFill").style.width = "0%";
+  $("scanTxt").textContent = "待提交 · 单据已就绪";
+  $("vres").innerHTML = '<div class="sm">三项核验字段待查验，点击「开始查验」。</div>';
+  $("vact").innerHTML = '<button class="btn pri" id="btnSpin">开始查验</button>';
+  $("btnSpin").onclick = spin;
+  renderInvList();
+}
+
+function spin(){
+  if(!cur || spinning) return;
+  spinning = true;
+  $("vact").innerHTML = '';
+  $("vres").innerHTML = '<div class="sm">正在提交查验请求，请稍候…</div>';
+
+  var iv = cur;
+  var win = Math.random() < RATE[iv.tier];
+  var sysv = iv.d.slice();
+  if(!win){
+    var k = ri(0,2);
+    sysv[k] = (iv.d[k] + ri(1,9)) % 10;   // 恰错一位
+  }
+  fillRows(iv, null, "run");
+
+  var t0 = Date.now(), DUR = 1300;
+  var timer = setInterval(function(){
+    var p = Math.min(1, (Date.now()-t0)/DUR);
+    $("scanFill").style.width = (p*100).toFixed(0) + "%";
+    if(p >= 1){
+      clearInterval(timer);
+      $("scanTxt").textContent = "查验平台已返回，逐项比对中…";
+      reveal();
+    }
+  }, 40);
+
+  function reveal(){
+    for(var r=0;r<3;r++){
+      (function(r){
+        setTimeout(function(){
+          var tr = $("r"+r);
+          var ok = sysv[r] === iv.d[r];
+          tr.querySelector(".v2").textContent = sysv[r];
+          tr.querySelector(".rs").innerHTML = ok ? '<b class="yes">✓ 一致</b>' : '<b class="no">✗ 不一致</b>';
+          tr.className = ok ? "lit" : "lit bad";
+          blip(ok ? 720 : 260, .05);
+        }, 380*r + 100);
+      })(r);
+    }
+    setTimeout(function(){ resolve(iv, win); }, 380*3 + 480);
+  }
+}
+
+function resolve(iv, win){
+  spinning = false;
+  iv.done = true; iv.ok = win;
+  S.done++; S.lastPlay = ymd(new Date());
+  $("scanFill").style.width = "100%";
+  $("scanTxt").textContent = win ? "查验完成 · 三处一致" : "查验完成 · 存在不一致字段";
+
+  if(win){
+    S.combo++;
+    if(S.combo > S.maxCombo) S.maxCombo = S.combo;
+    var amt = Math.round(iv.amt * PAYOUT[iv.tier]);
+    S.quota += amt;
+    $("vres").innerHTML =
+      '<div class="resrow"><div class="stamp on">核验通过</div>'+
+      '<div style="text-align:left"><div class="big ok">✓ 三处核验一致 · 通过</div>'+
+      '<div class="sm">报销 <b>¥'+fmt(iv.amt)+'</b> 已提交，计入个人额度 <b style="color:#00a870">+'+amt+
+      '</b>　（连续通过 '+S.combo+' 次）</div></div></div>';
+    $("vact").innerHTML = '<button class="btn pri" id="btnNext">下一张</button>';
+    pushSys(pick(TXT.pass));
+    setTimeout(function(){ var w=pick(TXT.passBoss); pushOtherNamed(w, w[2]); }, 900);
+    blip(1180,.12); setTimeout(function(){blip(1560,.16);},130);
+    toast("报销到账 <b>+"+amt+"</b>");
+  } else {
+    S.combo = 0; S.fail++;
+    var hard = 2;
+    S.quota += hard;
+    $("vres").innerHTML =
+      '<div class="big no">✕ 核验不一致 · 退回</div>'+
+      '<div class="sm">退回开票方，处理退单辛苦费 <b style="color:#00a870">+'+hard+
+      '</b>　（连续通过已清零）</div>';
+    $("vact").innerHTML = '<button class="btn gho" id="btnNext">下一张</button>';
+    setTimeout(function(){ var w=pick(TXT.failMsg); pushOtherNamed(w, w[2]); }, 700);
+    blip(220,.2);
+    toast("本单退回 <b>+2</b>");
+  }
+  save(); renderChrome();
+
+  $("btnNext").onclick = function(){
+    var next = S.pool.filter(function(x){ return !x.done && !(x.tier===2 && S.done<TIER2_UNLOCK); });
+    if(next.length){ selectInvoice(next[0]); }
+    else { backToChat(); toast("本批单据已处理完毕"); }
+  };
+}
+
+/* ---------------- 屏幕切换 ---------------- */
+function show(id){
+  ["main","verify","boss"].forEach(function(k){
+    $(k).classList.toggle("on", k===id);
+  });
+}
+function backToChat(){ if(spinning) return; cur=null; show("main"); renderChrome(); }
+function toVerify(){ refreshPool(); show("verify"); renderChrome();
+  var first = S.pool.filter(function(x){ return !x.done && !(x.tier===2 && S.done<TIER2_UNLOCK); });
+  if(first.length) selectInvoice(first[0]);
+  else { $("vTitle").textContent="本批已处理完毕";
+         $("vHint").textContent="新的一批将于明早 09:00 下发。";
+         $("vres").innerHTML=""; $("vact").innerHTML='<button class="btn gho" id="b">返回会话</button>';
+         $("b").onclick=backToChat; }
+}
+
+/* ---------------- 老板键 ---------------- */
+function bossOn(){ show("boss"); }
+function bossOff(){ show(cur||spinning ? "verify":"main"); }
+window.addEventListener("blur", function(){
+  if(!spinning) bossOn();
+});
+document.addEventListener("keydown", function(e){
+  if(e.key==="Escape"){
+    if($("boss").classList.contains("on")) bossOff();
+    else if($("verify").classList.contains("on")) backToChat();
+  }
+  if(e.key==="F1"){ e.preventDefault(); bossOff(); }
+});
+$("boss").addEventListener("dblclick", bossOff);
+
+/* ---------------- 音效（本地 WebAudio，无资源文件） ---------------- */
+var AC=null;
+function blip(f,dur){
+  try{
+    if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended") AC.resume();
+    var o=AC.createOscillator(), g=AC.createGain();
+    o.type="square"; o.frequency.value=f;
+    g.gain.value=0.03;
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+
+/* ---------------- 事件绑定 ---------------- */
+$("entryCard").onclick = toVerify;
+$("vBack").onclick = backToChat;
+["read","reply","file","beg","punch"].forEach(function(id){
+  var btn = $("a"+id.charAt(0).toUpperCase()+id.slice(1));
+  if(btn) btn.onclick=function(){ doAction(id); };
+});
+
+/* ---------------- 启动 ---------------- */
+refreshPool();
+renderChrome();
+tickCd();
+setInterval(tickCd, 500);
+
+/* 自检：违禁词扫描（结果在控制台） */
+(function(){
+  var bad = ["抽奖","开奖","幸运","转盘","老虎机","jackpot","赌","博彩","彩票","中奖","大奖"];
+  var html = document.body.innerText || "";
+  var hit = bad.filter(function(w){ return html.indexOf(w)>=0; });
+  console.log("[自检] 违禁词命中:", hit.length? hit : "0 处 ✅");
+})();
+</script>
+</body>
+</html>
