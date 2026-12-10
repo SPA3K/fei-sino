@@ -1,6 +1,6 @@
 # 《带薪娱乐》游戏企划书 v0.1
 
-> **仓库**：`cubicle-arcade` · **定位**：伪装成办公软件的休闲游戏合集
+> **仓库**：`fei-casino` · **定位**：伪装成办公软件的休闲游戏合集
 > **状态**：demo 已完成并通过元素级审查 · 数值已由蒙特卡洛模拟锁定
 > **更新**：2026-12-10
 
@@ -156,7 +156,7 @@ R3 是这次数值审查的核心：**期望缓慢 + 波动可以高 + 约 10h �
 ### 4.5 复现命令
 
 ```bash
-cd cubicle-arcade
+cd fei-casino
 python design/balance_sim.py --n 400            # 评估默认参数
 python design/balance_sim.py --search --n 400   # 重新网格搜索
 ```
