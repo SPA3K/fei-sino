@@ -1,4 +1,4 @@
-# 带薪娱乐 · fei-casino
+# 带薪娱乐 · fei-sino
 
 <p align="center">
   <img src="docs/visuals/kv-main.png" alt="带薪娱乐 主视觉" width="100%">
@@ -88,8 +88,8 @@ python design/balance_sim.py --search --n 400   # 重新搜索参数
 ## 快速开始
 
 ```bash
-git clone https://github.com/SPA3K/fei-casino.git
-cd fei-casino
+git clone https://github.com/SPA3K/fei-sino.git
+cd fei-sino
 # 双击 demo/index.html，或：
 start demo/index.html      # Windows
 open demo/index.html       # macOS
@@ -100,7 +100,7 @@ open demo/index.html       # macOS
 ## 项目结构
 
 ```
-fei-casino/
+fei-sino/
 ├── demo/index.html            # 可玩 demo（单文件）
 ├── docs/GAMEDESIGN.md         # 完整企划书（数值审查 + 设计决策）
 ├── docs/visuals/              # 主视觉 + 三屏实拍
