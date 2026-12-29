@@ -222,6 +222,29 @@ table.xl .tot td{background:#eef5ef;font-weight:700}
   background:rgba(31,35,41,.94);color:#fff;font-size:13px;padding:9px 17px;border-radius:6px;
   opacity:0;pointer-events:none;transition:.22s;z-index:99;max-width:70%;text-align:center;line-height:1.6}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ===== 手机竖屏适配（≤768px，2026-12-29）：全屏 + 查验台上下堆叠 ===== */
+  @media (max-width:768px){
+    .screen{width:100vw;height:100vh;height:100dvh;max-width:100vw;max-height:100vh;
+      border-radius:0;box-shadow:none}
+    .titlebar{padding:0 8px}
+    .tb-ico{gap:8px}
+    /* 主窗口：侧栏收窄，聊天区与卡片让位 */
+    .sidebar{width:150px}
+    .chat-hd{padding:0 10px;gap:6px}
+    .chat-hd .hact{gap:10px;overflow:hidden;flex:0 1 auto}
+    .input-tools{gap:11px}
+    /* 查验系统：左右两栏改上下堆叠，各占整宽，整屏可滚 */
+    .v-hd{padding:0 12px;gap:8px}
+    .v-hd .sub{display:none}
+    .v-body{flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .v-left{width:100%;flex:0 0 auto;overflow:visible;padding:14px}
+    .v-right{width:100%;padding:14px}
+    .vmain{padding:14px}
+    table.cmp{font-size:13px}
+    table.cmp th,table.cmp td{padding:8px 5px}
+    .v-hd .quota{padding:4px 8px;font-size:12px}
+  }
 </style>
 </head>
 <body>
@@ -589,6 +612,7 @@ function renderChrome(){
     var el=$(k); el.textContent=n; el.classList.toggle("gone", n===0);
   });
 
+  $("stQuota").textContent  = fmt(S.quota);   /* 修复：底部今日额度原先从未更新，恒为0 */
   $("stDone").textContent   = S.done;
   $("stCombo").textContent  = S.combo;
   $("stStreak").textContent = S.streak;
@@ -750,6 +774,8 @@ function selectInvoice(iv){
   $("vact").innerHTML = '<button class="btn pri" id="btnSpin">开始查验</button>';
   $("btnSpin").onclick = spin;
   renderInvList();
+  /* 手机竖屏：选单后把操作区滚进视野（桌面 >768px 不触发） */
+  if(window.innerWidth<=768){ setTimeout(function(){ var b=$("vact"); if(b) b.scrollIntoView({behavior:"smooth",block:"center"}); },120); }
 }
 
 function spin(){
